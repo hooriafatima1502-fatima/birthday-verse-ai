@@ -340,156 +340,191 @@
   </div>
 
   <script>
-    const BACKEND_URL = "https://birthday-verse-ai.vercel.app";
-    const state = { data: null, letter: "", heroPhotoUrl: "", scrapbookItems: [] };
+    document.addEventListener("DOMContentLoaded", () => {
+      const BACKEND_URL = "https://birthday-verse-ai.vercel.app";
+      const state = { data: null, letter: "", heroPhotoUrl: "", scrapbookItems: [] };
 
-    function buildFallbackLetter(d) {
-      const p = d.personality.toLowerCase();
-      let opening = `Today is a special celebration of you, \${d.name}!`;
-      let wish = "May your year be filled with happiness, success and beautiful surprises.";
-      if (p.includes("funny")) {
-        opening = `Life becomes more joyful with someone like you, \${d.name}!`;
-        wish = "May your year be filled with laughter, fun adventures and unforgettable moments.";
-      } else if (p.includes("kind") || p.includes("caring")) {
-        opening = `The world is brighter because of your kindness, \${d.name}!`;
-        wish = "May all the kindness you share return to you as happiness.";
-      } else if (p.includes("creative")) {
-        opening = `Your creativity makes the world more beautiful, ${d.name}!`; wish = "May this year bring you inspiration, exciting ideas and wonderful opportunities."; } return `Dear ${d.name},\n\nHappy Birthday! ♡\n\n${opening}\n\nYour love for${d.interests || "many lovely things"} makes you even more interesting.\n\nOne special memory to cherish:\n${d.memory \vert{}\vert{} "All the beautiful moments we have shared."}\n\n${wish}\n\nKeep shining and creating beautiful memories!\n\nWith warm wishes ♡\n\nYour ${d.relationship}`; }  async function generateAILetter(d) { try { const res = await fetch(`${BACKEND_URL}/api/generate-verse`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            name: d.name,
-            relation: d.relationship,
-            tone: d.personality
-          })
-        });
-        const data = await res.json();
-        const verse = (data.verse || "").trim();
-        if (res.ok && verse) {
-          const extras = [];
-          if (d.favorites) extras.push(`Favourite things: \${d.favorites}`);
-          if (d.memory) extras.push(`Special memory: \${d.memory}`);
-          const extraBlock = extras.length ? `\n\n${extras.join("\n")}` : ""; return `Dear ${d.name},\n\nHappy Birthday! ♡\n\n${verse}${extraBlock}\n\nWith warm wishes ♡\nYour \${d.relationship}`;
+      function buildFallbackLetter(d) {
+        const p = d.personality.toLowerCase();
+        let opening = `Today is a special celebration of you, ${d.name}!`;
+        let wish = "May your year be filled with happiness, success and beautiful surprises.";
+        if (p.includes("funny")) {
+          opening = `Life becomes more joyful with someone like you, ${d.name}!`;
+          wish = "May your year be filled with laughter, fun adventures and unforgettable moments.";
+        } else if (p.includes("kind") || p.includes("caring")) {
+          opening = `The world is brighter because of your kindness, ${d.name}!`;
+          wish = "May all the kindness you share return to you as happiness.";
+        } else if (p.includes("creative")) {
+          opening = `Your creativity makes the world more beautiful, ${d.name}!`;
+          wish = "May this year bring you inspiration, exciting ideas and wonderful opportunities.";
         }
-      } catch (err) {
-        console.warn("Falling back to local letter:", err);
+        return `Dear ${d.name},\n\nHappy Birthday! ♡\n\n${opening}\n\nYour love for ${d.interests || "many lovely things"} makes you even more interesting.\n\nOne special memory to cherish:\n${d.memory || "All the beautiful moments we have shared."}\n\n${wish}\n\nKeep shining and creating beautiful memories!\n\nWith warm wishes ♡\n\nYour ${d.relationship}`;
       }
-      return buildFallbackLetter(d);
-    }
 
-    function downloadText(filename, text) {
-      const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = filename;
-      a.click();
-      URL.revokeObjectURL(url);
-    }
+      async function generateAILetter(d) {
+        try {
+          const res = await fetch(`${BACKEND_URL}/api/generate-verse`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              name: d.name,
+              relation: d.relationship,
+              tone: d.personality
+            })
+          });
+          const data = await res.json();
+          const verse = (data.verse || "").trim();
+          if (res.ok && verse) {
+            const extras = [];
+            if (d.favorites) extras.push(`Favourite things: ${d.favorites}`);
+            if (d.memory) extras.push(`Special memory: ${d.memory}`);
+            const extraBlock = extras.length ? `\n\n${extras.join("\n")}` : "";
+            return `Dear ${d.name},\n\nHappy Birthday! ♡\n\n${verse}${extraBlock}\n\nWith warm wishes ♡\nYour ${d.relationship}`;
+          }
+        } catch (err) {
+          console.warn("Falling back to local letter:", err);
+        }
+        return buildFallbackLetter(d);
+      }
 
-    document.getElementById("openFormBtn").addEventListener("click", () => {
-      document.getElementById("formSection").classList.remove("hidden");
-      document.getElementById("formSection").scrollIntoView({ behavior: "smooth" });
-    });
+      function downloadText(filename, text) {
+        const blob = new Blob([text], { type: "text/plain;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = filename;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
 
-    document.getElementById("birthdayForm").addEventListener("submit", async (e) => {
-      e.preventDefault();
-      const name = document.getElementById("name").value.trim();
-      if (!name) return;
+      function renderResult() {
+        const d = state.data;
+        document.getElementById("universeTitle").textContent = `Birthday Universe — ${d.name} ♡`;
+        const rows = [
+          ["♡ Relationship", d.relationship],
+          ["✧ Interests", d.interests || "Not provided"],
+          ["🌷 Personality", d.personality],
+          ["🎁 Favourite Things", d.favorites || "Not provided"],
+          ["📜 Special Memory", d.memory || "Not provided"]
+        ];
+        document.getElementById("detailsGrid").innerHTML = rows.map(([k, v]) =>
+          `<div class="detail-box"><div class="detail-label">${k}</div><div style="margin-top:6px;">${v}</div></div>`
+        ).join("");
+        document.getElementById("heroPhotoWrap").innerHTML = state.heroPhotoUrl
+          ? `<div class="polaroid" style="max-width:420px;margin:0 auto;"><img src="${state.heroPhotoUrl}" alt="Birthday memory" /><p>Our Special Memory ♡</p></div>`
+          : "";
+        document.getElementById("letterBox").textContent = state.letter;
+        document.getElementById("parchmentLetter").textContent = state.letter;
+        document.getElementById("resultSection").classList.remove("hidden");
+        document.getElementById("resultSection").scrollIntoView({ behavior: "smooth" });
+      }
 
-      const submitBtn = document.getElementById("submitBtn");
-      const oldText = submitBtn.textContent;
-      submitBtn.disabled = true;
-      submitBtn.textContent = "GENERATING WITH AI... ✨";
+      function openSurprise() {
+        document.getElementById("closedSurprise").classList.add("hidden");
+        document.getElementById("openedSurprise").classList.remove("hidden");
+      }
 
-      state.data = {
-        name,
-        relationship: document.getElementById("relationship").value,
-        interests: document.getElementById("interests").value.trim(),
-        personality: document.getElementById("personality").value,
-        favorites: document.getElementById("favorites").value.trim(),
-        memory: document.getElementById("memory").value.trim()
-      };
-      const file = document.getElementById("heroPhoto").files[0];
-      state.heroPhotoUrl = file ? URL.createObjectURL(file) : "";
-      state.letter = await generateAILetter(state.data);
-
-      submitBtn.disabled = false;
-      submitBtn.textContent = oldText;
-      renderResult();
-    });
-
-    function renderResult() {
-      const d = state.data;
-      document.getElementById("universeTitle").textContent = `Birthday Universe — \${d.name} ♡`;
-      const rows = [
-        ["♡ Relationship", d.relationship],
-        ["✧ Interests", d.interests || "Not provided"],
-        ["🌷 Personality", d.personality],
-        ["🎁 Favourite Things", d.favorites || "Not provided"],
-        ["📜 Special Memory", d.memory || "Not provided"]
-      ];
-      document.getElementById("detailsGrid").innerHTML = rows.map(([k, v]) =>
-        `<div class="detail-box"><div class="detail-label">\${k}</div><div style="margin-top:6px;">\${v}</div></div>`
-      ).join("");
-      document.getElementById("heroPhotoWrap").innerHTML = state.heroPhotoUrl
-        ? `<div class="polaroid" style="max-width:420px;margin:0 auto;"><img src="\${state.heroPhotoUrl}" alt="Birthday memory" /><p>Our Special Memory ♡</p></div>`
-        : "";
-      document.getElementById("letterBox").textContent = state.letter;
-      document.getElementById("parchmentLetter").textContent = state.letter;
-      document.getElementById("resultSection").classList.remove("hidden");
-      document.getElementById("resultSection").scrollIntoView({ behavior: "smooth" });
-    }
-
-    function openSurprise() {
-      document.getElementById("closedSurprise").classList.add("hidden");
-      document.getElementById("openedSurprise").classList.remove("hidden");
-    }
-
-    document.getElementById("openSurpriseBtn").addEventListener("click", () => {
-      openSurprise();
-      document.getElementById("surpriseSection").scrollIntoView({ behavior: "smooth" });
-    });
-    document.getElementById("untieBtn").addEventListener("click", openSurprise);
-    document.getElementById("closeSurpriseBtn").addEventListener("click", () => {
-      document.getElementById("openedSurprise").classList.add("hidden");
-      document.getElementById("closedSurprise").classList.remove("hidden");
-    });
-
-    document.getElementById("openScrapbookBtn").addEventListener("click", () => {
-      document.getElementById("scrapbookSection").classList.remove("hidden");
-      document.getElementById("scrapbookSection").scrollIntoView({ behavior: "smooth" });
-    });
-
-    document.getElementById("scrapbookPhotos").addEventListener("change", (e) => {
-      const files = Array.from(e.target.files || []);
-      state.scrapbookItems = files.map((file, i) => ({
-        name: file.name,
-        url: URL.createObjectURL(file),
-        caption: state.scrapbookItems[i]?.caption || ""
-      }));
-      renderScrapbook();
-    });
-
-    function renderScrapbook() {
-      const grid = document.getElementById("scrapbookGrid");
-      grid.innerHTML = state.scrapbookItems.map((item, idx) => `
-        <div class="polaroid">
-          <img src="${item.url}" alt="${item.name}" />
-          <input data-idx="\${idx}" class="cap-input" style="margin-top:10px;" placeholder="Caption for Photo ${idx + 1}..." value="${item.caption}" />
-          <p>\${item.caption || "Beautiful memory ♡"}</p>
-        </div>
-      `).join("");
-      grid.querySelectorAll(".cap-input").forEach((inp) => {
-        inp.addEventListener("input", (ev) => {
-          const idx = Number(ev.target.dataset.idx);
-          state.scrapbookItems[idx].caption = ev.target.value;
-          ev.target.nextElementSibling.textContent = ev.target.value || "Beautiful memory ♡";
+      function renderScrapbook() {
+        const grid = document.getElementById("scrapbookGrid");
+        grid.innerHTML = state.scrapbookItems.map((item, idx) => `
+          <div class="polaroid">
+            <img src="${item.url}" alt="${item.name}" />
+            <input data-idx="${idx}" class="cap-input" style="margin-top:10px;" placeholder="Caption for Photo ${idx + 1}..." value="${item.caption}" />
+            <p>${item.caption || "Beautiful memory ♡"}</p>
+          </div>
+        `).join("");
+        grid.querySelectorAll(".cap-input").forEach((inp) => {
+          inp.addEventListener("input", (ev) => {
+            const idx = Number(ev.target.dataset.idx);
+            state.scrapbookItems[idx].caption = ev.target.value;
+            ev.target.nextElementSibling.textContent = ev.target.value || "Beautiful memory ♡";
+          });
         });
-      });
-    }
+      }
 
-    document.getElementById("scrapbookMessage").addEventListener("input", (e) => {
-      const msg = e.target.value.trim();
-      document.getElementById("scrapbookNoteWrap").innerHTML = msg
-        ? `<div class="letter-box"><h3 style="text-align:center;">A Message From The Heart ♡</h3>${msg}</div>` : ""; });  document.getElementById("downloadLetterBtn").addEventListener("click", () => { if (!state.data) return; downloadText(`${state.data.name}_Birthday
+      document.getElementById("openFormBtn").addEventListener("click", () => {
+        const formSection = document.getElementById("formSection");
+        formSection.classList.remove("hidden");
+        formSection.scrollIntoView({ behavior: "smooth" });
+      });
+
+      document.getElementById("birthdayForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const name = document.getElementById("name").value.trim();
+        if (!name) return;
+
+        const submitBtn = document.getElementById("submitBtn");
+        const oldText = submitBtn.textContent;
+        submitBtn.disabled = true;
+        submitBtn.textContent = "GENERATING WITH AI... ✨";
+
+        state.data = {
+          name,
+          relationship: document.getElementById("relationship").value,
+          interests: document.getElementById("interests").value.trim(),
+          personality: document.getElementById("personality").value,
+          favorites: document.getElementById("favorites").value.trim(),
+          memory: document.getElementById("memory").value.trim()
+        };
+        const file = document.getElementById("heroPhoto").files[0];
+        state.heroPhotoUrl = file ? URL.createObjectURL(file) : "";
+        state.letter = await generateAILetter(state.data);
+
+        submitBtn.disabled = false;
+        submitBtn.textContent = oldText;
+        renderResult();
+      });
+
+      document.getElementById("openSurpriseBtn").addEventListener("click", () => {
+        openSurprise();
+        document.getElementById("surpriseSection").scrollIntoView({ behavior: "smooth" });
+      });
+      document.getElementById("untieBtn").addEventListener("click", openSurprise);
+      document.getElementById("closeSurpriseBtn").addEventListener("click", () => {
+        document.getElementById("openedSurprise").classList.add("hidden");
+        document.getElementById("closedSurprise").classList.remove("hidden");
+      });
+
+      document.getElementById("openScrapbookBtn").addEventListener("click", () => {
+        document.getElementById("scrapbookSection").classList.remove("hidden");
+        document.getElementById("scrapbookSection").scrollIntoView({ behavior: "smooth" });
+      });
+
+      document.getElementById("scrapbookPhotos").addEventListener("change", (e) => {
+        const files = Array.from(e.target.files || []);
+        state.scrapbookItems = files.map((file, i) => ({
+          name: file.name,
+          url: URL.createObjectURL(file),
+          caption: state.scrapbookItems[i]?.caption || ""
+        }));
+        renderScrapbook();
+      });
+
+      document.getElementById("scrapbookMessage").addEventListener("input", (e) => {
+        const msg = e.target.value.trim();
+        document.getElementById("scrapbookNoteWrap").innerHTML = msg
+          ? `<div class="letter-box"><h3 style="text-align:center;">A Message From The Heart ♡</h3>${msg}</div>`
+          : "";
+      });
+
+      document.getElementById("downloadLetterBtn").addEventListener("click", () => {
+        if (!state.data) return;
+        downloadText(`${state.data.name}_Birthday_Letter.txt`, state.letter);
+      });
+
+      document.getElementById("downloadScrapbookBtn").addEventListener("click", () => {
+        const name = state.data?.name || "Friend";
+        const lines = [`Memory Scrapbook for ${name}`, ""];
+        state.scrapbookItems.forEach((item, i) => {
+          lines.push(`Photo ${i + 1} (${item.name}): ${item.caption || "No caption"}`);
+        });
+        const msg = document.getElementById("scrapbookMessage").value.trim();
+        if (msg) lines.push("", "Message:", msg);
+        downloadText("memory_scrapbook.txt", lines.join("\n"));
+      });
+
+      document.getElementById("resetAllBtn").addEventListener("click", () => location.reload());
+    });
+  </script>
+</body>
+</html>
